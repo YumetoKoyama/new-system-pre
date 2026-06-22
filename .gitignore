@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# 環境変数（機密情報を含むため除外）
+.env
+
+# DBファイル（ローカル生成物）
+*.db
+
+# ログ
+logs/
+
+# 設計書PDF（ローカル参照用）
+*.pdf

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ログイン | システム名</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="global-header">
+    <span class="system-name">システム名</span>
+  </header>
+
+  <main class="auth-container">
+    <div class="auth-card">
+      <h1 class="auth-title">ログイン</h1>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-id">ログインID</label>
+          <input
+            type="text"
+            id="login-id"
+            name="loginId"
+            placeholder="ユーザーIDを入力"
+            maxlength="100"
+            required
+            autocomplete="username"
+          >
+          <span class="field-error" id="err-login-id" role="alert" aria-live="polite"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">パスワード</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="パスワードを入力"
+              maxlength="16"
+              required
+              autocomplete="current-password"
+            >
+            <button type="button" class="pw-toggle" aria-label="パスワードを表示" data-target="password">
+              <span class="eye-icon">&#128065;</span>
+            </button>
+          </div>
+          <span class="field-error" id="err-password" role="alert" aria-live="polite"></span>
+        </div>
+
+        <div class="form-error" id="err-auth" role="alert" aria-live="polite" style="display:none;"></div>
+
+        <button type="submit" class="btn-primary btn-full">ログイン</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="/forgot-password">パスワードをお忘れの方はこちら</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // パスワード表示/非表示トグル
+    document.querySelectorAll('.pw-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.target);
+        target.type = target.type === 'password' ? 'text' : 'password';
+        btn.setAttribute('aria-label', target.type === 'password' ? 'パスワードを表示' : 'パスワードを非表示');
+      });
+    });
+
+    // ログインフォーム送信
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const loginId = document.getElementById('login-id').value.trim();
+      const password = document.getElementById('password').value;
+
+      let hasError = false;
+      if (!loginId) {
+        showFieldError('err-login-id', 'ログインIDを入力してください');
+        hasError = true;
+      }
+      if (!password) {
+        showFieldError('err-password', 'パスワードを入力してください');
+        hasError = true;
+      }
+      if (hasError) return;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ loginId, password }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          window.location.href = data.redirect;
+        } else {
+          const data = await res.json();
+          showAuthError(data.message || 'ログインに失敗しました');
+        }
+      } catch {
+        showAuthError('通信エラーが発生しました');
+      }
+    });
+
+    function clearErrors() {
+      document.getElementById('err-login-id').textContent = '';
+      document.getElementById('err-password').textContent = '';
+      const authErr = document.getElementById('err-auth');
+      authErr.textContent = '';
+      authErr.style.display = 'none';
+      document.getElementById('login-id').classList.remove('input-error');
+      document.getElementById('password').classList.remove('input-error');
+    }
+
+    function showFieldError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      // 対応する input に赤枠
+      const inputId = id === 'err-login-id' ? 'login-id' : 'password';
+      document.getElementById(inputId).classList.add('input-error');
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('err-auth');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

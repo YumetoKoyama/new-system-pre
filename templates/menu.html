@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メニュー | システム名</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="global-header">
+    <span class="system-name">システム名</span>
+    <div class="header-right">
+      <span class="header-user">ログイン中：{{ login_id }}</span>
+      <!-- 設定メニュー -->
+      <div class="settings-menu-wrap">
+        <button type="button" class="btn-settings" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-label="設定">
+          &#9881;
+        </button>
+        <ul class="settings-dropdown" id="settings-dropdown" role="menu" style="display:none;">
+          <li role="menuitem"><a href="/change-password">パスワード変更</a></li>
+        </ul>
+      </div>
+      <button type="button" class="btn-logout" id="btn-logout">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- サイドバー -->
+    <nav class="sidebar" aria-label="ナビゲーション">
+      <div class="sidebar-title">メニュー</div>
+      <ul class="sidebar-nav">
+        <li><a href="#">機能1（未定）</a></li>
+        <li><a href="#">機能2（未定）</a></li>
+        <li class="nav-role">機能3（未定）・権限：<strong>{{ role }}</strong></li>
+      </ul>
+    </nav>
+
+    <!-- コンテンツエリア -->
+    <main class="content-area">
+      <h2>ようこそ、{{ login_id }} さん</h2>
+      <p class="role-info">権限：{{ role }}</p>
+      <p class="content-placeholder">コンテンツエリア（機能追加予定）</p>
+    </main>
+  </div>
+
+  <!-- ログアウト確認モーダル -->
+  <div
+    id="logout-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dialog-title"
+    style="display:none;"
+  >
+    <div class="modal-dialog">
+      <h2 class="modal-title" id="dialog-title">確認</h2>
+      <p>ログアウトしますか？</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-cancel">キャンセル</button>
+        <button type="button" class="btn-primary" id="btn-confirm-logout" autofocus>ログアウト</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById('logout-modal');
+    const btnLogout = document.getElementById('btn-logout');
+    const btnCancel = document.getElementById('btn-cancel');
+    const btnConfirm = document.getElementById('btn-confirm-logout');
+
+    // フォーカストラップ対象要素
+    const focusableSelectors = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+    function openModal() {
+      modal.style.display = 'flex';
+      btnConfirm.focus();
+      trapFocus(modal);
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+      btnLogout.focus();
+    }
+
+    function trapFocus(element) {
+      const focusable = Array.from(element.querySelectorAll(focusableSelectors)).filter(
+        el => !el.disabled && el.offsetParent !== null
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      element.addEventListener('keydown', function handler(e) {
+        if (e.key === 'Escape') {
+          closeModal();
+          element.removeEventListener('keydown', handler);
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        if (e.shiftKey) {
+          if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+        } else {
+          if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+    }
+
+    // 設定メニュー
+    const btnSettings = document.getElementById('btn-settings');
+    const settingsDropdown = document.getElementById('settings-dropdown');
+
+    function openSettings() {
+      settingsDropdown.style.display = 'block';
+      btnSettings.setAttribute('aria-expanded', 'true');
+    }
+    function closeSettings() {
+      settingsDropdown.style.display = 'none';
+      btnSettings.setAttribute('aria-expanded', 'false');
+    }
+
+    btnSettings.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsDropdown.style.display === 'none' ? openSettings() : closeSettings();
+    });
+
+    document.addEventListener('click', () => closeSettings());
+    settingsDropdown.addEventListener('click', (e) => e.stopPropagation());
+
+    btnLogout.addEventListener('click', openModal);
+    btnCancel.addEventListener('click', closeModal);
+
+    // モーダル外クリック無効
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) e.stopPropagation();
+    });
+
+    // ログアウト実行
+    btnConfirm.addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } finally {
+        window.location.href = '/login';
+      }
+    });
+  </script>
+</body>
+</html>
